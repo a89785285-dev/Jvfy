@@ -34,3 +34,18 @@ The Android Activity is still the prior smoke-test screen. The new Kotlin core i
 3. Add deterministic puzzle definitions for all stages, goal counters, completion and progression persistence.
 4. Persist Classic state, coins, best score, level unlocks and stars using Android storage.
 5. Compare the Android implementation against the original JavaScript behavior, then test on real Android devices.
+
+
+## Native UI implementation update
+- Replaced the smoke-test Activity with a custom Android Canvas game surface (no WebView, HTML, CSS or JavaScript runtime).
+- Added native home screen with Classic and Level entry points.
+- Added playable Classic board with native drawing, piece selection/drag-to-board input, score/best panels, coin display, Undo, Shuffle and explicit Restart control.
+- Added Level world selector (10 worlds), 100-stage grid per world, sequential unlock storage, stage gameplay and objective/progress display.
+- Android preferences persist coins, best score and world unlock progress.
+- CI run for first native UI commit: https://github.com/a89785285-dev/Jvfy/actions/runs/46317529838 (core tests and debug APK build succeeded).
+
+## Remaining validation before calling it release-ready
+- Run CI on the final Restart-control commit and download its APK artifact.
+- Exercise all touch zones and gameplay flows on physical Android devices; tune layout for device aspect ratios.
+- Complete parity review against the original UI and source, especially exact tray geometry, piece placement feedback, reward timing and persistence.
+- The current Level content is procedurally goal-driven; handcrafted stage boards and authored per-stage piece sequences remain future content work. This is an alpha implementation, not a signed release.
