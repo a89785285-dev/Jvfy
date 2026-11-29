@@ -84,6 +84,8 @@ class BlockMasterView(context: Context) : View(context) {
         circleButton(c,"⌂",42f,92f); scoreCard(c,"SCORE",if(level) levelScore else session.score,76f,58f,202f,116f)
         scoreCard(c,if(level) "LEVEL $stage" else "♛ BEST",if(level) goalTarget() else best,214f,58f,318f,116f)
         circleButton(c,"☼",348f,92f)
+        rounded(c,296f,132f,374f,160f,12f,Color.rgb(30,104,205),Color.argb(150,255,255,255),1f)
+        text(c,"↻ Restart",335f,151f,13f,Color.WHITE,true,Paint.Align.CENTER)
         val boardLeft=18f;val boardTop=170f;val cell=43f;val gap=3f
         rounded(c,13f,165f,377f,518f,24f,Color.rgb(28,83,166),Color.rgb(125,184,255),3f)
         for(r in 0..7) for(col in 0..7) {
@@ -204,6 +206,7 @@ class BlockMasterView(context: Context) : View(context) {
     private fun handleGameTap(x:Float,y:Float) {
         if(y<125f && x<65f) { screen=Screen.HOME;persist();return }
         if(y<125f && x>315f) { toast("Settings");return }
+        if(y in 125f..165f && x>290f) { if(screen==Screen.CLASSIC) startClassic() else startLevel(stage); toast("Game restarted"); return }
         if(y in 775f..845f && x<90f) { if(!session.undo()) toast("Not enough coins");else invalidate();persist();return }
         if(y in 775f..845f && x>300f) { if(!session.shuffle()) toast("Not enough coins");else invalidate();persist();return }
         if(y in 170f..540f) {
