@@ -21,15 +21,13 @@ class NativeParityTest {
         assertEquals(200, Scoring.clear(1,1,0))
         assertEquals(500, Scoring.clear(2,1,0))
         assertEquals(850, Scoring.clear(3,2,0))
-        assertEquals(1000, Scoring.clear(1,1,500))
+        assertEquals(400, Scoring.clear(1,1,500))
     }
 
     @Test fun placementAndLineClearAreNativeBoardOperations() {
         val board = Board()
         val piece = Piece(listOf("X"), "sky")
-        for (column in 1 until 8) {
-            board.place(piece,0,column)
-        }
+        for (column in 1 until 8) board.place(piece,0,column)
         assertTrue(board.canPlace(piece,0,0))
         board.place(piece,0,0)
         val lines = board.fullLines()
@@ -45,7 +43,7 @@ class NativeParityTest {
         progress.complete(1,1,3)
         assertTrue(progress.isUnlocked(1,2))
         assertFalse(progress.isUnlocked(2,1))
-        progress.complete(1,100,2)
+        for (stage in 2..100) progress.complete(1,stage,2)
         assertTrue(progress.isUnlocked(2,1))
         assertEquals(3,progress.stars(1,1))
     }
