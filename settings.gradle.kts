@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "BLOCK-MASTER"
-include(":core")
+include(":core", ":app")
