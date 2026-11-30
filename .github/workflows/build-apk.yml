@@ -29,7 +29,10 @@ jobs:
           unzip -o -q "$ARCHIVE" -d ./unpacked
 
           # Search the entire extracted archive, not only the first few directory levels.
-          SETTINGS_FILE="$(find ./unpacked -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit)"
+          SETTINGS_FILE="$(find ./unpacked -type f -name settings.gradle -print -quit)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            SETTINGS_FILE="$(find ./unpacked -type f -name settings.gradle.kts -print -quit)"
+          fi
           if [ -z "$SETTINGS_FILE" ]; then
             echo "::error::No settings.gradle or settings.gradle.kts was found in the archive. The ZIP does not appear to contain a complete Android Gradle project."
             echo "Archive listing:"
