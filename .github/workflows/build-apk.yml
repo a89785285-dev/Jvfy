@@ -13,26 +13,43 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip Android project
+      - name: Unzip and locate Android project
+        shell: bash
         run: |
-          if [ ! -f BlockMaster-Native-Android.zip ]; then
-            echo "::error::BlockMaster-Native-Android.zip was not found in the repository root"
-            ls -la
+          set -euo pipefail
+
+          ARCHIVE="BlockMaster-Native-Android.zip"
+          if [ ! -f "$ARCHIVE" ]; then
+            echo "::error::Required archive $ARCHIVE was not found in the repository root."
+            ls -lah
             exit 1
           fi
 
-          unzip -o -q BlockMaster-Native-Android.zip -d ./project
+          mkdir -p ./unpacked ./project
+          unzip -o -q "$ARCHIVE" -d ./unpacked
 
-          if [ ! -f ./project/settings.gradle ] && [ ! -f ./project/settings.gradle.kts ]; then
-            echo "::error::settings.gradle not found at the project root. The zip may contain an extra top-level folder."
-            find ./project -maxdepth 3 -name "settings.gradle*"
+          # Search the entire extracted archive, not only the first few directory levels.
+          SETTINGS_FILE="$(find ./unpacked -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "::error::No settings.gradle or settings.gradle.kts was found in the archive. The ZIP does not appear to contain a complete Android Gradle project."
+            echo "Archive listing:"
+            unzip -l "$ARCHIVE" | head -n 120
+            echo "Extracted directory tree:"
+            find ./unpacked -maxdepth 7 -print | head -n 200
             exit 1
           fi
 
-          # local.properties from Windows (sdk.dir=C:\...) breaks the build on Linux
+          PROJECT_ROOT="$(dirname "$SETTINGS_FILE")"
+          if [ ! -d "$PROJECT_ROOT/app" ]; then
+            echo "::error::Gradle root $PROJECT_ROOT was found, but the required app/ module is missing."
+            find "$PROJECT_ROOT" -maxdepth 4 -type f | head -n 120
+            exit 1
+          fi
+
+          # Normalize nested ZIP layouts so the remaining workflow keeps using ./project.
+          cp -a "$PROJECT_ROOT/." ./project/
           rm -f ./project/local.properties
 
-          # Files zipped on Windows lose the executable bit and may have CRLF line endings
           if [ -f ./project/gradlew ]; then
             chmod +x ./project/gradlew
             sed -i 's/\r$//' ./project/gradlew
