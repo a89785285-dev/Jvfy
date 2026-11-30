@@ -51,13 +51,18 @@ jobs:
           java-version: "17"
           distribution: temurin
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-${{ env.ANDROID_API }}
-            build-tools;${{ env.ANDROID_API }}.0.0
+      - name: Install Android SDK packages
+        run: |
+          : "${ANDROID_HOME:?ANDROID_HOME is not set on this runner}"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(command -v sdkmanager)
+          fi
+
+          # Accept all licenses without an interactive prompt
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+
+          "$SDKMANAGER" "platform-tools" "platforms;android-${ANDROID_API}" "build-tools;${ANDROID_API}.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -164,4 +169,3 @@ jobs:
           name: build-reports
           path: ./project/app/build/reports
           if-no-files-found: ignore
-          
