@@ -1,191 +1,26 @@
-name: Unzip and Build Android APK
-
+name: Build APK
 on:
   push:
-    branches: ["main", "master"]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Unzip and locate Android project
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          ARCHIVE="BlockMaster-Native-Android.zip"
-          if [ ! -f "$ARCHIVE" ]; then
-            echo "::error::Required archive $ARCHIVE was not found in the repository root."
-            ls -lah
-            exit 1
-          fi
-
-          mkdir -p ./unpacked ./project
-          unzip -o -q "$ARCHIVE" -d ./unpacked
-
-          # Search the entire extracted archive, not only the first few directory levels.
-          SETTINGS_FILE="$(find ./unpacked -type f -name settings.gradle -print -quit)"
-          if [ -z "$SETTINGS_FILE" ]; then
-            SETTINGS_FILE="$(find ./unpacked -type f -name settings.gradle.kts -print -quit)"
-          fi
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "::error::No settings.gradle or settings.gradle.kts was found in the archive. The ZIP does not appear to contain a complete Android Gradle project."
-            echo "Archive listing:"
-            unzip -l "$ARCHIVE" | head -n 120
-            echo "Extracted directory tree:"
-            find ./unpacked -maxdepth 7 -print | head -n 200
-            exit 1
-          fi
-
-          PROJECT_ROOT="$(dirname "$SETTINGS_FILE")"
-          if [ ! -d "$PROJECT_ROOT/app" ]; then
-            echo "::error::Gradle root $PROJECT_ROOT was found, but the required app/ module is missing."
-            find "$PROJECT_ROOT" -maxdepth 4 -type f | head -n 120
-            exit 1
-          fi
-
-          # Normalize nested ZIP layouts so the remaining workflow keeps using ./project.
-          cp -a "$PROJECT_ROOT/." ./project/
-          rm -f ./project/local.properties
-
-          if [ -f ./project/gradlew ]; then
-            chmod +x ./project/gradlew
-            sed -i 's/\r$//' ./project/gradlew
-          fi
-
-      - name: Detect compileSdk
-        run: |
-          API=$(grep -hoE 'compileSdk(Version)?[ =(]+[0-9]+' ./project/app/build.gradle* 2>/dev/null | grep -oE '[0-9]+$' | head -n 1 || true)
-          API=${API:-35}
-          echo "ANDROID_API=$API" >> "$GITHUB_ENV"
-          echo "Using compileSdk $API"
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -o BlockMaster-Android.zip
+      - uses: actions/setup-java@v4
         with:
-          java-version: "17"
           distribution: temurin
-
-      - name: Install Android SDK packages
-        run: |
-          : "${ANDROID_HOME:?ANDROID_HOME is not set on this runner}"
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER=$(command -v sdkmanager)
-          fi
-
-          # Accept all licenses without an interactive prompt
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-
-          "$SDKMANAGER" "platform-tools" "platforms;android-${ANDROID_API}" "build-tools;${ANDROID_API}.0.0"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          # Used only if the project has no gradlew wrapper
-          gradle-version: "8.7"
-
-      - name: Apply Compose source fixes
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          import sys
-
-          source_root = Path("./project/app/src/main/java")
-
-          required_imports = {
-              "App.kt": [
-                  "import androidx.compose.runtime.saveable.rememberSaveable",
-              ],
-              "GameScreen.kt": [
-                  "import androidx.compose.foundation.gestures.awaitFirstDown",
-                  "import androidx.compose.ui.layout.positionInRoot",
-              ],
-          }
-
-          def find_exactly_one(filename):
-              matches = list(source_root.rglob(filename))
-              if len(matches) != 1:
-                  sys.exit(f"Expected exactly one {filename}, found {len(matches)}")
-              return matches[0]
-
-          # Add missing imports (idempotent: skips imports that already exist)
-          for filename, imports in required_imports.items():
-              path = find_exactly_one(filename)
-              text = path.read_text(encoding="utf-8")
-              existing = {line.strip() for line in text.splitlines()}
-              missing = [imp for imp in imports if imp not in existing]
-              if not missing:
-                  continue
-
-              package_match = re.search(r"^package .*$", text, re.MULTILINE)
-              if package_match is None:
-                  sys.exit(f"No package declaration in {path}")
-
-              insert_at = package_match.end()
-              text = text[:insert_at] + "\n\n" + "\n".join(missing) + text[insert_at:]
-              path.write_text(text, encoding="utf-8")
-              print(f"Added imports to {path}: {', '.join(missing)}")
-
-          # Qualify bare maxHeight references inside BoxWithConstraints.
-          # Declarations (val/var/fun maxHeight), named arguments (maxHeight = ...)
-          # and type annotations (maxHeight: Dp) are left untouched.
-          home = find_exactly_one("HomeScreen.kt")
-          src = home.read_text(encoding="utf-8")
-
-          if "this@BoxWithConstraints.maxHeight" in src:
-              print("maxHeight already qualified, nothing to do")
-          elif "BoxWithConstraints" not in src:
-              print("No BoxWithConstraints in HomeScreen.kt, skipping maxHeight fix")
-          else:
-              pattern = re.compile(
-                  r"(?<![\w.@])(?<!val )(?<!var )(?<!fun )maxHeight\b(?!\s*[=:])"
-              )
-              updated, count = pattern.subn("this@BoxWithConstraints.maxHeight", src)
-              if count:
-                  home.write_text(updated, encoding="utf-8")
-                  print(f"Qualified {count} maxHeight reference(s) in {home}")
-              else:
-                  print("No bare maxHeight references needed qualifying")
-
-          print("Compose source fixes applied.")
-          PY
-
-      - name: Build debug APK
-        working-directory: ./project
-        run: |
-          if [ -f ./gradlew ]; then
-            ./gradlew --no-daemon --stacktrace assembleDebug
-          else
-            gradle --no-daemon --stacktrace assembleDebug
-          fi
-
-      - name: Verify APK exists
-        run: |
-          APK=./project/app/build/outputs/apk/debug/app-debug.apk
-          if [ ! -s "$APK" ]; then
-            echo "::error::APK not found at $APK"
-            find ./project -name "*.apk"
-            exit 1
-          fi
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          gradle-version: 8.7
+      - name: Build
+        working-directory: BlockMaster
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
-          name: BlockMaster-APK
-          path: ./project/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
-      - name: Upload build reports on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-reports
-          path: ./project/app/build/reports
-          if-no-files-found: ignore
+          name: BlockMaster-apk
+          path: BlockMaster/app/build/outputs/apk/debug/app-debug.apk
