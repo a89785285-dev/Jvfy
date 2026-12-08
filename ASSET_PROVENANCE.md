@@ -16,7 +16,19 @@ The archive contains 13 raster image files, all used as launcher artwork or stor
 - `app/src/main/res/drawable-nodpi/ic_launcher_fg.png`
 - Launcher icon density variants under `app/src/main/res/mipmap-hdpi/`, `mipmap-mdpi/`, `mipmap-xhdpi/`, `mipmap-xxhdpi/`, and `mipmap-xxxhdpi/`
 
-No separate font, audio, or video files were found in this particular ZIP archive. This finding applies only to the archive inspected; it does not mean that the game itself has no sounds. The maintainer confirms that the game includes sounds.
+No separate font, audio, or video files were found in this particular ZIP archive.
+
+### In-game sound implementation found in source
+
+The game does contain sound behavior in this archive. In `BlockMaster/app/src/main/java/com/example/blockmaster/GameView.kt`:
+
+- Android `AudioTrack` is imported and used to generate short tones programmatically.
+- A `tone(...)` function creates PCM audio data and plays it through `AudioTrack`.
+- The touch/drag handling code starts a tone when a tray piece is picked up (`dragI = i; ... tone(520, 50)`).
+- Additional tone calls appear in game events such as rotations, placement, line clearing, game over, and sound-setting interaction.
+- Vibration is also implemented using Android's `Vibrator` service.
+
+Therefore, the sound effects in this candidate build are synthesized by the app's code at runtime; they are not supplied as separate MP3/WAV/OGG files in this archive. This explains why the ZIP contains sound behavior despite having no separate audio assets.
 
 The Android manifest declares the VIBRATE permission. The app module currently declares no external app libraries.
 
@@ -26,18 +38,18 @@ The maintainer states that the original game designs and source artwork were cre
 
 The maintainer also states that some original design images were submitted to Claude AI and that Claude modified those images without the maintainer specifically requesting those modifications.
 
-This is recorded as maintainer-provided information, not independent verification. The reviewed ZIP does not contain the original source images, the game's audio files, a Claude conversation/export, or a per-file mapping from original artwork to modified launcher assets. Therefore, this audit cannot independently verify the origin of each asset or the applicable terms for each AI-assisted output.
+This is recorded as maintainer-provided information, not independent verification. The reviewed ZIP does not contain the original source images, a Claude conversation/export, or a per-file mapping from original artwork to modified launcher assets. The programmatically synthesized sound code is present in the source archive, but this archive alone does not establish the authorship history of every source line.
 
 ## Required evidence and checks before release
 
 1. Preserve the original, unmodified design images in a dated backup.
-2. Preserve original audio/sound source files and dated backups.
+2. Preserve the source project and its earlier dated backups, including the sound-generation code.
 3. Preserve the Claude conversation or export showing which original images were supplied and which edited outputs were returned, if available.
 4. Map each launcher/store image in this archive to its original source and any AI-edited version.
 5. Review the terms applicable to the Claude account and date of use, and check that the supplied input images did not contain third-party material that cannot be redistributed.
-6. Confirm the final launcher/store artwork and sounds may be redistributed under the intended project license. If any asset's terms differ from the source-code license, document that separately and do not imply Apache-2.0 covers it automatically.
-7. Re-run this inventory against the complete source repository and the original game archive that contains the in-game sound assets before submitting to F-Droid.
+6. Confirm the final launcher/store artwork and source code may be distributed under the intended project license. If any asset's terms differ from the source-code license, document that separately and do not imply Apache-2.0 covers it automatically.
+7. Review the complete source tree and test the app before submitting to F-Droid.
 
 ## Current conclusion
 
-The inspected candidate ZIP contains launcher artwork but no separate audio files. The maintainer states that the game includes sounds and that those sounds were designed by the maintainer; the audio files were simply not present in this particular archive, so they remain unaudited here. The launcher artwork also requires source mapping and a terms review. This limited archive review does not establish that every project asset is cleared for F-Droid distribution.
+The inspected candidate ZIP contains launcher artwork and source code that synthesizes in-game tones at runtime through Android `AudioTrack`. No separate audio files are included. The maintainer states that the original designs and game materials were created by the maintainer, but this audit is based on that statement and the inspected archive; it is not independent legal verification or a guarantee that every project file is cleared for F-Droid distribution.
