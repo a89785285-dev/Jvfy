@@ -38,3 +38,11 @@ docs/
 ## Build status
 
 The core build files are in place, but this environment did not have Gradle installed, so tests have not yet been executed. No Android APK has been produced by this native branch.
+
+## License
+
+The project is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+
+SPDX-License-Identifier: Apache-2.0
+
+The project owner has confirmed that they have the rights needed to publish the project code and included artwork under this license.
