@@ -10,7 +10,7 @@ NOT READY for official F-Droid submission. This audit separates the maintainer-r
 
 ## Application identity and device test
 
-- The maintainer approved com.blockmaster.game as the intended application ID.
+- The maintainer approved com.blockmaster.game as the intended application ID. Its uniqueness against all existing F-Droid IDs has not yet been independently checked.
 - The maintainer reports that a locally prepared APK using that ID installed as an update over the previously installed app.
 - The maintainer reports that the updated game opened and that the design, sounds, and gameplay worked correctly.
 - The local candidate was prepared by changing only the app module's namespace and applicationId, plus the package declarations in MainActivity.kt and GameView.kt.
@@ -40,7 +40,7 @@ These details apply to the earlier inspected archive only. Re-check them against
 ## Required work before submission
 
 1. Synchronize the tested source: add the exact tested archive to the repository as BlockMaster-Android.zip, or update the workflow and all references consistently. The archive currently uploaded in PR #10 has a different filename.
-2. Publish a browsable source tree: extract the complete Android project into the repository with all required Kotlin files, resources, manifest, and Gradle configuration. Keep an untouched source archive as a reference if useful. F-Droid needs accessible source control history, not only an opaque ZIP snapshot.
+2. Improve source transparency: publish the complete Android project as directly browsable files in the repository, with all required Kotlin files, resources, manifest, and Gradle configuration. A ZIP-only layout may be workable only if the F-Droid build recipe can reliably extract and build it, but it is harder to review and maintain.
 3. Add and verify build tooling: include a suitable Gradle wrapper or define the F-Droid Gradle build configuration. Verify the actual build from a clean checkout.
 4. Versioning: confirm the final versionCode and versionName; increment versionCode for subsequent releases.
 5. Release build: verify the release variant and confirm the build does not depend on private signing secrets, local machine paths, or proprietary tools. F-Droid builds and signs its own distributed APK.
