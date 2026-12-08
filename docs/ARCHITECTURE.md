@@ -7,15 +7,14 @@
 - `tests/`: rule tests and behavior-parity tests.
 
 ## First implementation slice
-The first native slice ports only deterministic board mechanics:
-- 8×8 grid
-- piece occupancy and placement validation
-- placement
-- simultaneous full-row/full-column detection
-- line removal with intersection deduplication
-- empty-board detection
+The current native core includes:
+- 8×8 grid, piece occupancy, placement validation, and line removal
+- scoring thresholds, line-clear rewards, and Perfect bonus
+- weighted piece generation and fair-deal fallback
+- game-session state, undo, shuffle, and coin accounting
+- level goals and sequential progression model
 
-Scoring, random-deal weighting, persistence compatibility, animation timing, and the visual renderer remain separate until their source behavior is fully mapped.
+Remaining parity work includes checking every scoring/reward path against the JavaScript source, verifying persistence compatibility, comparing animation/input timing, and testing the renderer on real devices.
 
 ## Rendering strategy
 Use a custom Android `View`/Canvas renderer rather than embedding a WebView. The renderer must reproduce the measured original layout, colors, cell geometry, piece tray, and animations. It must not introduce a new visual design.
