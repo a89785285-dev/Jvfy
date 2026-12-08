@@ -45,4 +45,4 @@ The project is licensed under the Apache License, Version 2.0. See [LICENSE](LIC
 
 SPDX-License-Identifier: Apache-2.0
 
-The project owner has confirmed that they have the rights needed to publish the project code and included artwork under this license.
+The project owner states that BLOCK MASTER was built from scratch. The origin and redistribution rights of every included icon, image, font, audio file, and other third-party asset must still be checked separately before an F-Droid submission.
