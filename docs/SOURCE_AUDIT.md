@@ -15,7 +15,7 @@
 - A fresh deal retries up to 30 times until at least one of its pieces can fit.
 - The browser game stores the current game, best score, and coins using the `blockmaster.` LocalStorage prefix.
 
-## Blocking source discrepancy: scoring
+## Scoring comparison and native implementation
 The handoff document describes fixed scoring: +1 per placed block, +200 per cleared line, multi-line and combo bonuses, and +300 for Perfect.
 
 The executable source does not match that description:
@@ -23,10 +23,15 @@ The executable source does not match that description:
 - Placement, line-clear, and Perfect rewards are scaled by the current score multiplier.
 - `js/game.js` passes the current score into these scoring functions and also passes a multiplier to the +1 animation.
 
-## Blocking source discrepancy: piece pool
+The native core now includes `Scoring.kt` and `GameSession.kt`. `NativeParityTest.kt` checks the documented multiplier thresholds and representative line-clear cases. This is partial parity coverage, not proof that every score/reward path matches the original JavaScript.
+
+## Piece pool comparison
 The handoff's 24 November update says five-block straight pieces and 3×3 pieces were removed. The executable `js/pieces.js` still includes both `['XXXXX']` and `['XXX','XXX','XXX']`. The current code also contains weighted duplicate entries for smaller shapes.
 
-The native port will not silently remove or add shapes. The executable piece list is the behavior currently present in the source archive, while the handoff describes a different intended state. Confirm the canonical version before finalizing piece generation.
+The native `PieceFactory.kt` currently follows the executable list, including the five-block and 3×3 shapes and weighted duplicates. Its deal routine retries 30 times and now falls back to a one-cell piece when the board has an empty cell, avoiding a false game-over deal. The source discrepancy with the handoff remains open and should be resolved before claiming complete parity.
+
+## Level objectives and progression
+The core `LevelSystem.kt` defines 100 stages per world, sequential unlocks, and four objective types: rows, columns, lines, and score. The Android view now reads the same stage-goal model and tracks row and column clears separately. The UI persists unlock progress in SharedPreferences; its world-boundary behavior still needs an on-device progression test.
 
 ## Migration invariants
 - Do not redesign the interface or change gameplay.
