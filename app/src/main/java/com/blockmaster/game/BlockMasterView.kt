@@ -20,6 +20,8 @@ class BlockMasterView(context: Context) : View(context) {
     private var stage = 1
     private var levelScore = 0
     private var levelLines = 0
+    private var levelRows = 0
+    private var levelColumns = 0
     private var message = ""
     private var messageUntil = 0L
     private var best = prefs.getInt("best", 76153)
@@ -96,7 +98,7 @@ class BlockMasterView(context: Context) : View(context) {
         }
         if(level) {
             text(c,"Goal: ${goalLabel()}",195f,560f,15f,Color.WHITE,true,Paint.Align.CENTER)
-            text(c,"Progress: ${goalProgress()} / ${goalTarget()}",195f,584f,14f,Color.WHITE,false,Paint.Align.CENTER)
+            text(c,"Progress: ${goalProgress()} / ${goalTargetValue()}",195f,584f,14f,Color.WHITE,false,Paint.Align.CENTER)
         }
         val trayTop=610f
         for(i in 0..2) {
@@ -159,8 +161,17 @@ class BlockMasterView(context: Context) : View(context) {
         button(c,"BACK",120f,805f,270f,850f,Color.rgb(35,110,220))
     }
     private fun goalTarget() = 1 + (stage-1)/20
-    private fun goalLabel() = when((stage-1)%3) {0 -> "Clear rows";1 -> "Clear columns";else -> "Clear lines"}
-    private fun goalProgress() = levelLines
+    private fun goalLabel() = when ((stage - 1) % 3) {
+        0 -> "Clear rows"
+        1 -> "Clear columns"
+        else -> "Reach score"
+    }
+    private fun goalProgress() = when ((stage - 1) % 3) {
+        0 -> levelRows
+        1 -> levelColumns
+        else -> levelScore
+    }
+    private fun goalTargetValue() = if ((stage - 1) % 3 == 2) goalTarget() * 250 else goalTarget()
     private fun toast(s:String) { message=s;messageUntil=System.currentTimeMillis()+1300;invalidate() }
 
     override fun onTouchEvent(e:MotionEvent):Boolean {
@@ -201,7 +212,7 @@ class BlockMasterView(context: Context) : View(context) {
         screen=Screen.CLASSIC;session.restart();coinsAtStart=session.coins;selected=-1;invalidate()
     }
     private fun startLevel(n:Int) {
-        stage=n;levelScore=0;levelLines=0;session.restart();screen=Screen.LEVEL;invalidate()
+        stage=n;levelScore=0;levelLines=0;levelRows=0;levelColumns=0;session.restart();screen=Screen.LEVEL;invalidate()
     }
     private fun handleGameTap(x:Float,y:Float) {
         if(y<125f && x<65f) { screen=Screen.HOME;persist();return }
@@ -215,26 +226,38 @@ class BlockMasterView(context: Context) : View(context) {
             if(idx<0){toast("Choose a block first");return}
             val result=session.place(idx,row,col)
             if(result==null){toast("That move does not fit");return}
-            if(screen==Screen.LEVEL){levelScore+=result.points;levelLines+=result.clearedLines}
+            if(screen==Screen.LEVEL){levelScore+=result.points;levelLines+=result.clearedLines;levelRows+=result.clearedRows;levelColumns+=result.clearedColumns}
             selected=-1
             if(result.gameOver) {
                 if(screen==Screen.CLASSIC) { val reward=session.endRoundReward();toast("Game over! +$reward coins") }
                 else toast("Try again")
-            } else if(screen==Screen.LEVEL && levelProgressComplete()) {
-                val next=max(unlocked[world-1],stage+1).coerceAtMost(100)
-                unlocked[world-1]=next
-                prefs.edit().putInt("world_$world",next).apply()
-                toast("Stage complete!")
-                screen=Screen.STAGES
+            } else if (screen == Screen.LEVEL && levelProgressComplete()) {
+                val next = max(unlocked[world - 1], stage + 1).coerceAtMost(100)
+                unlocked[world - 1] = next
+                prefs.edit().putInt("world_$world", next).apply()
+
+                if (stage == 100 && world < unlocked.size) {
+                    val nextWorld = world + 1
+                    unlocked[nextWorld - 1] = max(unlocked[nextWorld - 1], 1)
+                    prefs.edit().putInt("world_$nextWorld", unlocked[nextWorld - 1]).apply()
+                    toast("World complete!")
+                    screen = Screen.WORLDS
+                } else if (stage == 100) {
+                    toast("All worlds complete!")
+                    screen = Screen.WORLDS
+                } else {
+                    toast("Stage complete!")
+                    screen = Screen.STAGES
+                }
             }
             best=max(best,session.best);persist()
         } else if(y in 600f..755f) {selected=((x/130f).toInt()).coerceIn(0,2)}
         invalidate()
     }
-    private fun levelProgressComplete():Boolean = when((stage-1)%3) {
-        0 -> levelLines>=goalTarget()
-        1 -> levelLines>=goalTarget()
-        else -> levelScore>=goalTarget()*250
+    private fun levelProgressComplete(): Boolean = when ((stage - 1) % 3) {
+        0 -> levelRows >= goalTarget()
+        1 -> levelColumns >= goalTarget()
+        else -> levelScore >= goalTarget() * 250
     }
     private fun persist() {
         prefs.edit().putInt("coins",session.coins).putInt("best",best).apply()
