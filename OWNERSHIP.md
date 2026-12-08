@@ -12,9 +12,11 @@ This file records the project-origin and authorship information provided by the 
 
 The repository maintainer states that the original Block Master game concept, initial game implementation, and original visual designs were created by the maintainer.
 
+The maintainer further states that all materials they consider part of their game design—including visual assets and sounds—were designed by the maintainer.
+
 The maintainer also states that some of their original design images were later submitted to Claude AI and that Claude modified those images without the maintainer having specifically requested those modifications. Accordingly, those modified versions should be treated as AI-assisted derivatives of the maintainer's supplied designs, not as evidence that Claude originated the project or its original designs.
 
-This record does not make a claim about the exact contribution of any AI system to every individual file. The history of each file should be checked separately where that distinction matters.
+This record reflects the maintainer's account. It does not independently establish the origin of each individual file or resolve the legal status of AI-assisted edits. A per-file review is still needed where that distinction matters.
 
 ## Rights and licensing
 
@@ -29,6 +31,7 @@ The repository's LICENSE file states the project's intended license. That licens
 To help document the project's development history, preserve where available:
 
 - Original source files and original design images, unchanged.
+- Original audio/sound source files and dated backups.
 - Earlier project archives and dated backups.
 - Git commit history and pull requests.
 - Relevant design notes and development records.
