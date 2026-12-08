@@ -49,6 +49,8 @@ class GameSessionTest {
         val session = makeSession(19)
 
         placeFirstPiece(session)
+        assertTrue(session.undo()) // Consume the free undo.
+        placeFirstPiece(session)
         assertTrue(!session.undo())
 
         assertTrue(!session.board.isEmpty())
