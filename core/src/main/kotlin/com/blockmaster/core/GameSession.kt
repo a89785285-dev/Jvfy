@@ -16,7 +16,9 @@ data class MoveResult(
     val points: Int,
     val coinsEarned: Int,
     val perfect: Boolean,
-    val gameOver: Boolean
+    val gameOver: Boolean,
+    val clearedRows: Int = 0,
+    val clearedColumns: Int = 0
 )
 
 /** Classic rules ported from executable js/game.js and js/rewards.js. */
@@ -43,9 +45,18 @@ class GameSession(
     fun canUndo(): Boolean = snapshot != null
     fun undo(): Boolean {
         val saved = snapshot ?: return false
-        if (!payUndo()) return false
-        board.load(saved.grid); score = saved.score; combo = saved.combo
-        pieces = saved.pieces; snapshot = null
+        val useFreeUndo = freeUndo > 0
+        // Do not let coins earned by the move being undone pay for the undo.
+        if (!useFreeUndo && saved.coins < 20) return false
+
+        board.load(saved.grid)
+        score = saved.score
+        combo = saved.combo
+        pieces = saved.pieces
+        freeUndo = (saved.freeUndo - if (useFreeUndo) 1 else 0).coerceAtLeast(0)
+        freeShuffle = saved.freeShuffle
+        coins = (saved.coins - if (useFreeUndo) 0 else 20).coerceAtLeast(0)
+        snapshot = null
         return true
     }
     fun shuffle(): Boolean {
@@ -56,11 +67,6 @@ class GameSession(
         snapshot = null
         pieces = factory.fairDeal(board)
         return true
-    }
-    private fun payUndo(): Boolean {
-        if (freeUndo > 0) { freeUndo--; return true }
-        if (coins < 20) return false
-        coins -= 20; return true
     }
     fun place(pieceIndex: Int, row: Int, column: Int): MoveResult? {
         if (pieceIndex !in pieces.indices) return null
@@ -88,7 +94,7 @@ class GameSession(
         }
         if (pieces.all { it == null }) pieces = factory.fairDeal(board)
         val over = pieces.filterNotNull().none(board::anyFit)
-        return MoveResult(placed,lines.count,placementPoints+gained,earned,perfect,over)
+        return MoveResult(placed, lines.count, placementPoints + gained, earned, perfect, over, lines.rows.size, lines.columns.size)
     }
     fun endRoundReward(): Int {
         val earned = score / 5

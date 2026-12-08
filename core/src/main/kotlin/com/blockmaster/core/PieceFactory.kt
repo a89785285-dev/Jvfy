@@ -24,6 +24,10 @@ class PieceFactory(private val random: Random = Random.Default) {
             val set = deal()
             if (set.any(board::anyFit)) return set
         }
-        return deal()
+
+        // Keep the round playable whenever at least one board cell is empty.
+        // A one-cell piece is guaranteed to fit in that case.
+        val fallback = Piece(listOf("X"), colors.random(random))
+        return listOf(fallback, create(), create())
     }
 }
