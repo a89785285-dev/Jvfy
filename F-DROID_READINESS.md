@@ -22,7 +22,7 @@ Candidate Android source: `BlockMaster-Android.zip` (the uploaded `BlockMaster-A
   - Kotlin Android plugin: `1.9.24`
 - The Android module declares no external app dependencies in its current `app/build.gradle.kts`.
 - The candidate archive does not include a Gradle wrapper.
-- The preparation branch now contains an Apache License 2.0 `LICENSE` file and identifies the project license as `Apache-2.0` in the README. The project owner confirmed rights to publish the project code and included artwork under this license. This confirmation has not been independently legally verified.
+- The preparation branch contains an Apache License 2.0 `LICENSE` file and identifies the project license as `Apache-2.0` in the README. The owner states that BLOCK MASTER was built from scratch. This statement is not independent legal verification; ownership and redistribution rights for each included third-party asset must still be checked separately.
 - The existing GitHub Actions workflow unpacks the ZIP and runs `assembleDebug`; it uploads a debug APK artifact. A successful debug build is not an F-Droid release or an F-Droid compliance result.
 - The current Android application ID is a generic `com.example` ID and should be replaced with a stable, unique ID chosen by the project owner before publication. Do not change it without the owner's approval because changing it later affects app identity and updates.
 
@@ -32,7 +32,7 @@ Candidate Android source: `BlockMaster-Android.zip` (the uploaded `BlockMaster-A
 2. **Source layout:** publish the actual Android source tree directly in the repository, not only as a ZIP. Keep the ZIP as an optional archival snapshot if desired.
 3. **Build reproducibility:** provide a documented command-line build path and pinned build tooling compatible with F-Droid's build environment. Add a Gradle wrapper or an F-Droid-compatible build recipe after validating the chosen toolchain.
 4. **Release configuration:** confirm versioning, release variant, manifest metadata, and that no signing secrets or local machine paths are required to build from source.
-5. **Asset and dependency audit:** document the origin and license of the icon/artwork and verify every dependency and build tool is acceptable under F-Droid policy.
+5. **Asset and dependency audit:** identify the origin and license of the icon/artwork and verify every dependency and build tool is acceptable under F-Droid policy. Do not assume an asset is distributable merely because it is present in the project.
 6. **Quality and policy review:** test the installed app on real devices, verify the described functionality, and check privacy, permissions, network behavior, and any anti-features.
 7. **F-Droid metadata:** prepare the separate `fdroiddata` metadata entry (summary, description, license identifier, source URL, build recipe, categories, and version information) only after the above facts are settled.
 8. **Public development history:** the repository was created on 2026-11-10. As of this audit date it has not yet been public for three months. F-Droid's policy generally expects at least three months of active public development unless an exception applies; maintainers decide whether an exception is justified.
