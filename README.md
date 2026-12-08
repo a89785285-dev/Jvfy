@@ -6,24 +6,23 @@ Block Master is a native Android puzzle game written in Kotlin.
 
 The game must remain unchanged unless the maintainer explicitly requests a specific change. Preserve the existing visual design, gameplay, scoring, sounds, interactions, and assets. Repository preparation must not silently redesign or rebalance the game.
 
-## Android source and current test status
+## Android source and current status
 
-The Android project has so far been supplied as a ZIP archive containing the BlockMaster Gradle project. It is not yet published as a directly browsable Android source tree in this repository.
+The latest conversation upload, `BlockMaster-Android (10).zip`, was inspected on 2026-12-08. It contains a Kotlin Android project under `BlockMaster/`, launcher resources, Gradle configuration, and `BlockMaster.html`.
 
-The maintainer approved com.blockmaster.game as the application ID. A locally prepared candidate was changed only in the app Gradle configuration and the two Kotlin package declarations. The maintainer reports that the resulting APK installed as an update over the previously installed app and that the game, visuals, sounds, and gameplay worked correctly.
+Important: this upload still declares `com.example.blockmaster` as both namespace and application ID. The maintainer previously approved `com.blockmaster.game` and reported testing a candidate using that ID. The latest upload is therefore not the same as that reported tested candidate. Do not publish or tag this upload as a release until the exact approved candidate is synchronized and verified.
 
-Important: that tested candidate archive has not yet been synchronized into this branch. Do not treat the current main archive or the differently named archive in PR #10 as the verified candidate. The build workflow expects the exact input filename BlockMaster-Android.zip.
+The inspected archive has no Gradle Wrapper. Its app module declares no external app libraries. Its manifest declares VIBRATE and does not declare INTERNET or storage permissions. These are static inspection findings, not a successful build or a complete runtime privacy audit.
 
 ## F-Droid preparation
 
-The repository is not yet ready for official F-Droid submission. The current blockers and verified facts are tracked in F-DROID_READINESS.md.
+The project is not yet ready for official F-Droid submission. See [F-Droid readiness audit](F-DROID_READINESS.md) for the current blockers and verified facts.
 
-- Ownership and project-origin record: OWNERSHIP.md
-- Asset provenance audit: ASSET_PROVENANCE.md
-- F-Droid readiness audit: F-DROID_READINESS.md
+- [Asset provenance audit](ASSET_PROVENANCE.md)
+- [Maintainer ownership statement](OWNERSHIP.md)
 
 The maintainer's statements about authorship are recorded as statements, not independent legal verification. Review the provenance and redistribution rights of all source files and artwork before release.
 
 ## License
 
-The repository includes the Apache License 2.0. It applies only to material for which the project has the necessary rights to grant that license; it does not automatically relicense third-party material.
+The repository includes the Apache License 2.0. It applies only to material for which the project has the necessary rights to grant it; it does not automatically relicense third-party material.
