@@ -1,40 +1,29 @@
-# BLOCK MASTER
+# Block Master
 
-Native Android migration workspace for the original BLOCK MASTER puzzle game.
+Block Master is a native Android puzzle game written in Kotlin.
 
-## Non-negotiable rule
+## Maintainer requirements
 
-**NO CHANGES — NATIVE PORT ONLY.** Preserve the original appearance, gameplay rules, scoring, features, content, interactions, and behavior. Do not redesign, remove, add, rebalance, or reinterpret anything. Any unavoidable platform difference must be documented and approved before implementation.
+The game must remain unchanged unless the maintainer explicitly requests a specific change. Preserve the existing visual design, gameplay, scoring, sounds, interactions, and assets. Repository preparation must not silently redesign or rebalance the game.
 
-## Branches
+## Android source and current test status
 
-- `main`: original repository baseline.
-- `native-port`: isolated native migration work.
+The Android project has so far been supplied as a ZIP archive containing the BlockMaster Gradle project. It is not yet published as a directly browsable Android source tree in this repository.
 
-## Current progress
+The maintainer approved com.blockmaster.game as the application ID. A locally prepared candidate was changed only in the app Gradle configuration and the two Kotlin package declarations. The maintainer reports that the resulting APK installed as an update over the previously installed app and that the game, visuals, sounds, and gameplay worked correctly.
 
-- Audited the original archive `BLOCK-MASTER-all-phones-optimized.zip`.
-- Added a Kotlin board core that ports the 8×8 board mechanics from the original `js/board.js`.
-- Added unit tests for placement, line detection/clearing, and fit detection.
-- Added a Gradle Kotlin/JVM test harness for the platform-independent core.
-- The source archive itself remains the immutable reference input and has not been replaced.
+Important: that tested candidate archive has not yet been synchronized into this branch. Do not treat the current main archive or the differently named archive in PR #10 as the verified candidate. The build workflow expects the exact input filename BlockMaster-Android.zip.
 
-## Important unresolved source conflict
+## F-Droid preparation
 
-The handoff document states fixed scoring, but the actual `js/scoring.js` contains score thresholds and multipliers. The native scoring port is intentionally blocked until the intended canonical behavior is confirmed. See [docs/SOURCE_AUDIT.md](docs/SOURCE_AUDIT.md).
+The repository is not yet ready for official F-Droid submission. The current blockers and verified facts are tracked in F-DROID_READINESS.md.
 
-## Project layout
+- Ownership and project-origin record: OWNERSHIP.md
+- Asset provenance audit: ASSET_PROVENANCE.md
+- F-Droid readiness audit: F-DROID_READINESS.md
 
-```text
-core/
-  src/main/kotlin/com/blockmaster/core/   # Platform-independent game rules
-  src/test/kotlin/com/blockmaster/core/   # Rule tests
-docs/
-  SOURCE_AUDIT.md
-  ARCHITECTURE.md
-  MIGRATION.md
-```
+The maintainer's statements about authorship are recorded as statements, not independent legal verification. Review the provenance and redistribution rights of all source files and artwork before release.
 
-## Build status
+## License
 
-The core build files are in place, but this environment did not have Gradle installed, so tests have not yet been executed. No Android APK has been produced by this native branch.
+The repository includes the Apache License 2.0. It applies only to material for which the project has the necessary rights to grant that license; it does not automatically relicense third-party material.
