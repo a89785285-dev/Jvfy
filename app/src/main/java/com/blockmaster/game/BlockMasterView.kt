@@ -98,7 +98,7 @@ class BlockMasterView(context: Context) : View(context) {
         }
         if(level) {
             text(c,"Goal: ${goalLabel()}",195f,560f,15f,Color.WHITE,true,Paint.Align.CENTER)
-            text(c,"Progress: ${goalProgress()} / ${goalTargetValue()}",195f,584f,14f,Color.WHITE,false,Paint.Align.CENTER)
+            text(c,"Progress: ${goalProgress()} / ${goalTarget()}",195f,584f,14f,Color.WHITE,false,Paint.Align.CENTER)
         }
         val trayTop=610f
         for(i in 0..2) {
@@ -160,18 +160,15 @@ class BlockMasterView(context: Context) : View(context) {
         }
         button(c,"BACK",120f,805f,270f,850f,Color.rgb(35,110,220))
     }
-    private fun goalTarget() = 1 + (stage-1)/20
-    private fun goalLabel() = when ((stage - 1) % 3) {
-        0 -> "Clear rows"
-        1 -> "Clear columns"
-        else -> "Reach score"
+    private fun currentGoal() = LevelProgress().stage(world, stage).goal
+    private fun goalTarget() = currentGoal().target
+    private fun goalLabel() = currentGoal().label()
+    private fun goalProgress() = when (currentGoal().type) {
+        LevelGoal.GoalType.SCORE -> levelScore
+        LevelGoal.GoalType.ROWS -> levelRows
+        LevelGoal.GoalType.COLUMNS -> levelColumns
+        LevelGoal.GoalType.LINES -> levelLines
     }
-    private fun goalProgress() = when ((stage - 1) % 3) {
-        0 -> levelRows
-        1 -> levelColumns
-        else -> levelScore
-    }
-    private fun goalTargetValue() = if ((stage - 1) % 3 == 2) goalTarget() * 250 else goalTarget()
     private fun toast(s:String) { message=s;messageUntil=System.currentTimeMillis()+1300;invalidate() }
 
     override fun onTouchEvent(e:MotionEvent):Boolean {
@@ -254,11 +251,7 @@ class BlockMasterView(context: Context) : View(context) {
         } else if(y in 600f..755f) {selected=((x/130f).toInt()).coerceIn(0,2)}
         invalidate()
     }
-    private fun levelProgressComplete(): Boolean = when ((stage - 1) % 3) {
-        0 -> levelRows >= goalTarget()
-        1 -> levelColumns >= goalTarget()
-        else -> levelScore >= goalTarget() * 250
-    }
+    private fun levelProgressComplete(): Boolean = goalProgress() >= goalTarget()
     private fun persist() {
         prefs.edit().putInt("coins",session.coins).putInt("best",best).apply()
     }
