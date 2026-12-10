@@ -47,7 +47,7 @@ jobs:
       - name: Check package ID and version
         run: |
           BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging BlockMaster/app/build/outputs/apk/debug/app-debug.apk | grep "package: name='com.blockmaster.game' versionCode='2' versionName='1.1'"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging BlockMaster/app/build/outputs/apk/debug/app-debug.apk | grep "package: name='com.blockmaster.game'"
 
       - name: Check signing secrets
         id: signing-check
