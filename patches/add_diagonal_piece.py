@@ -1,48 +1,57 @@
 from pathlib import Path
+import re
 
 root = Path("BlockMaster")
 game = root / "app/src/main/java/com/example/blockmaster/GameView.kt"
 text = game.read_text()
 
-old_shapes = '''        listOf("11", "11"), listOf("111", "111", "111"), listOf("111", "111"), listOf("11", "11", "11"),'''
-new_shapes = '''        listOf("11", "11"), listOf("10", "01"), listOf("111", "111", "111"), listOf("111", "111"), listOf("11", "11", "11"),'''
-assert old_shapes in text, "Original shape list changed; refusing to patch an unexpected source."
-text = text.replace(old_shapes, new_shapes, 1)
+# Add the exact diagonal two-cell footprint at the beginning of the existing shape pool.
+marker = "private val shapes = listOf("
+assert marker in text, "Could not find the existing shape pool."
+start = text.index(marker) + len(marker)
+if 'listOf("10", "01")' not in text:
+    text = text[:start] + '\n        listOf("10", "01"),' + text[start:]
 
-old_colors = '''    private fun cubeL(i: Int) = if (theme == 4) 0xFFF2A8B8.toInt() else lights[i]
-    private fun cubeD(i: Int) = if (theme == 4) 0xFFD8608A.toInt() else darks[i]'''
-new_colors = '''    private fun cubeL(i: Int) = if (i == 5) 0xFF2588E8.toInt() else if (theme == 4) 0xFFF2A8B8.toInt() else lights[i]
-    private fun cubeD(i: Int) = if (i == 5) 0xFF1457B8.toInt() else if (theme == 4) 0xFFD8608A.toInt() else darks[i]'''
-assert old_colors in text, "Original cube color functions changed; refusing to patch an unexpected source."
-text = text.replace(old_colors, new_colors, 1)
+# Reserve palette index 5 for this piece, making it blue in every theme.
+for fn, color in [
+    ("cubeL", "0xFF2588E8.toInt()"),
+    ("cubeD", "0xFF1457B8.toInt()"),
+]:
+    pattern = rf"(private fun {fn}\(i: Int\) = )(.*)"
+    text, count = re.subn(pattern, rf"\g<1>if (i == 5) {color} else (\2)", text, count=1)
+    assert count == 1, f"Could not patch {fn} color function."
+    # Keep Kotlin's original expression grouped as the else branch.
+    line_start = text.index(f"private fun {fn}(i: Int) =")
+    line_end = text.find("\n", line_start)
+    line = text[line_start:line_end]
+    prefix = f"private fun {fn}(i: Int) = if (i == 5) {color} else "
+    rhs = line[len(prefix):]
+    if rhs.startswith("(") and rhs.endswith(")"):
+        rhs = rhs[1:-1]
+    text = text[:line_start] + prefix + rhs + text[line_end:]
 
-old_arrays = '''    private val cubeBase = arrayOfNulls<Paint>(5)
-    private val cubeFace = arrayOfNulls<Paint>(5)'''
-new_arrays = '''    private val cubeBase = arrayOfNulls<Paint>(6)
-    private val cubeFace = arrayOfNulls<Paint>(6)'''
-assert old_arrays in text, "Original paint arrays changed; refusing to patch an unexpected source."
-text = text.replace(old_arrays, new_arrays, 1)
+# Extend only the cube paint arrays and their initialization loop for the reserved blue.
+text, count = re.subn(r"(private val cube(?:Base|Face) = arrayOfNulls<Paint>\()5(\))", r"\g<1>6\2", text)
+assert count == 2, f"Expected two paint arrays, found {count}."
+paint_start = text.index("private fun cubePaints()")
+paint_end = text.find("\n    }", paint_start)
+paint_block = text[paint_start:paint_end]
+paint_block, count = re.subn(r"for \(i in 0\.\.4\)", "for (i in 0..5)", paint_block, count=1)
+assert count == 1, "Could not extend the cube paint initialization loop."
+text = text[:paint_start] + paint_block + text[paint_end:]
 
-old_loop = '''        for (i in 0..4) {
-            cubeBase[i] = Paint'''
-new_loop = '''        for (i in 0..5) {
-            cubeBase[i] = Paint'''
-assert old_loop in text, "Original cube paint initialization changed; refusing to patch an unexpected source."
-text = text.replace(old_loop, new_loop, 1)
-
-old_tray = '''        do {
-            t = Array(3) { Piece(pool.random(), (0..4).random()) }
-            k++
-        } while (k < 30 && t.none { it != null && fits(it) })'''
-new_tray = '''        do {
-            t = Array(3) {
-                val shape = pool.random()
-                Piece(shape, if (shape == listOf("10", "01")) 5 else (0..4).random())
-            }
-            k++
-        } while (k < 30 && t.none { it != null && fits(it) })'''
-assert old_tray in text, "Original tray generation changed; refusing to patch an unexpected source."
-text = text.replace(old_tray, new_tray, 1)
+# The new shape receives palette index 5; all existing pieces keep their random colors.
+tray_start = text.index("private fun newTray()")
+tray_end = text.find("\n    }", tray_start)
+tray_block = text[tray_start:tray_end]
+old_piece = "Piece(pool.random(), (0..4).random())"
+assert old_piece in tray_block, "Could not find the existing random piece constructor."
+tray_block = tray_block.replace(
+    old_piece,
+    'run { val shape = pool.random(); Piece(shape, if (shape == listOf("10", "01")) 5 else (0..4).random()) }',
+    1,
+)
+text = text[:tray_start] + tray_block + text[tray_end:]
 game.write_text(text)
 
 gradle = root / "app/build.gradle.kts"
