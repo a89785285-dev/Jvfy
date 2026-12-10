@@ -56,9 +56,14 @@ game.write_text(text)
 
 gradle = root / "app/build.gradle.kts"
 gradle_text = gradle.read_text()
-assert 'versionCode = 1' in gradle_text and 'versionName = "1.0"' in gradle_text, "Unexpected app version; refusing to overwrite it."
-gradle_text = gradle_text.replace("versionCode = 1", "versionCode = 2", 1)
-gradle_text = gradle_text.replace('versionName = "1.0"', 'versionName = "1.1"', 1)
+code_match = re.search(r"versionCode\\s*=\\s*(\\d+)", gradle_text)
+assert code_match, "Could not read current versionCode."
+next_code = int(code_match.group(1)) + 1
+gradle_text = gradle_text[:code_match.start(1)] + str(next_code) + gradle_text[code_match.end(1):]
+name_match = re.search(r'versionName\\s*=\\s*"([^"]+)"', gradle_text)
+assert name_match, "Could not read current versionName."
+next_name = f"1.{next_code - 1}"
+gradle_text = gradle_text[:name_match.start(1)] + next_name + gradle_text[name_match.end(1):]
 gradle.write_text(gradle_text)
 
 print("Added the two-cell diagonal blue piece; bumped app version to 1.1 (versionCode 2).")
