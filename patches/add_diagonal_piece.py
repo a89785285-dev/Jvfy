@@ -56,14 +56,18 @@ game.write_text(text)
 
 gradle = root / "app/build.gradle.kts"
 gradle_text = gradle.read_text()
-code_match = re.search(r"versionCode\\s*=\\s*(\\d+)", gradle_text)
-assert code_match, "Could not read current versionCode."
-next_code = int(code_match.group(1)) + 1
-gradle_text = gradle_text[:code_match.start(1)] + str(next_code) + gradle_text[code_match.end(1):]
-name_match = re.search(r'versionName\\s*=\\s*"([^"]+)"', gradle_text)
-assert name_match, "Could not read current versionName."
+lines = gradle_text.splitlines()
+code_index = next((i for i, line in enumerate(lines) if "versionCode" in line and "=" in line), None)
+name_index = next((i for i, line in enumerate(lines) if "versionName" in line and "=" in line), None)
+assert code_index is not None and name_index is not None, "Could not read app version."
+code_rhs = lines[code_index].split("=", 1)[1]
+current_code = int("".join(ch for ch in code_rhs if ch.isdigit()))
+next_code = current_code + 1
+indent = lines[code_index][:len(lines[code_index]) - len(lines[code_index].lstrip())]
+lines[code_index] = f"{indent}versionCode = {next_code}"
+name_indent = lines[name_index][:len(lines[name_index]) - len(lines[name_index].lstrip())]
 next_name = f"1.{next_code - 1}"
-gradle_text = gradle_text[:name_match.start(1)] + next_name + gradle_text[name_match.end(1):]
-gradle.write_text(gradle_text)
+lines[name_index] = f'{name_indent}versionName = "{next_name}"'
+gradle.write_text("\n".join(lines) + "\n")
 
 print("Added the two-cell diagonal blue piece; bumped app version to 1.1 (versionCode 2).")
