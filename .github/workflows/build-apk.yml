@@ -61,7 +61,6 @@ jobs:
 
       - name: Check whether the supplied keystore matches the previously distributed Debug APK
         id: legacy-signature
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.RELEASE_KEYSTORE_PASSWORD != '' && secrets.RELEASE_KEY_ALIAS != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -69,6 +68,13 @@ jobs:
           KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: |
           set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASS" || -z "$KEY_ALIAS" ]]; then
+            echo "secrets_ready=false" >> "$GITHUB_OUTPUT"
+            echo "matches=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing secrets are not configured yet."
+            exit 0
+          fi
+          echo "secrets_ready=true" >> "$GITHUB_OUTPUT"
           BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/blockmaster-release.jks"
           gh api repos/a89785285-dev/Jvfy/actions/artifacts/16169005162/zip > "$RUNNER_TEMP/original-apks.zip"
@@ -91,7 +97,7 @@ jobs:
           fi
 
       - name: Report missing signing secrets
-        if: ${{ steps.legacy-signature.outcome == 'skipped' }}
+        if: ${{ steps.legacy-signature.outputs.secrets_ready != 'true' }}
         run: echo "::warning::Release signing secrets are not configured. Only Debug and unsigned Release APKs will be produced."
 
       - name: Sign Release APK only when the old-app certificate matches
