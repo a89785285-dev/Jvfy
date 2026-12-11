@@ -1,27 +1,134 @@
-name: Build APK
+name: Block Master 1.2 - Save and Diagonal Piece
+
 on:
   push:
+    branches: [release-1.2-save-and-diagonal-piece]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Unzip project
-        run: unzip -o BlockMaster-Android.zip
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract original Android project
+        run: |
+          unzip -o BlockMaster-Android.zip
+          test -f BlockMaster/app/src/main/java/com/example/blockmaster/GameView.kt
+          test -f BlockMaster/app/src/main/java/com/example/blockmaster/MainActivity.kt
+
+      - name: Apply requested addition and save-preserving patch
+        run: python3 patches/add_diagonal_piece_and_preserve_save.py
+
+      - name: Verify source changes
+        run: |
+          grep -Fq 'listOf("10", "01")' BlockMaster/app/src/main/java/com/example/blockmaster/GameView.kt
+          grep -Fq 'Piece(shape, if (shape == listOf("10", "01")) 5 else (0..4).random())' BlockMaster/app/src/main/java/com/example/blockmaster/GameView.kt
+          grep -Fq 'private fun resume(): Boolean' BlockMaster/app/src/main/java/com/example/blockmaster/GameView.kt
+          grep -Fq 'prefs.getString("save", null)' BlockMaster/app/src/main/java/com/example/blockmaster/GameView.kt
+          grep -Fq 'versionCode = 3' BlockMaster/app/build.gradle.kts
+          grep -Fq 'versionName = "1.2"' BlockMaster/app/build.gradle.kts
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-      - name: Accept Android licenses
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
-      - name: Build
+          gradle-version: '8.7'
+
+      - name: Build Debug and Release
         working-directory: BlockMaster
-        run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+        run: gradle :app:assembleDebug :app:assembleRelease --no-daemon
+
+      - name: Verify package and version
+        run: |
+          BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging BlockMaster/app/build/outputs/apk/debug/app-debug.apk | grep "package: name='com.example.blockmaster' versionCode='3' versionName='1.2'"
+
+      - name: Check whether the supplied keystore matches the previously distributed Debug APK
+        id: legacy-signature
+        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.RELEASE_KEYSTORE_PASSWORD != '' && secrets.RELEASE_KEY_ALIAS != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/blockmaster-release.jks"
+          gh api repos/a89785285-dev/Jvfy/actions/artifacts/16169005162/zip > "$RUNNER_TEMP/original-apks.zip"
+          mkdir "$RUNNER_TEMP/original-apks"
+          unzip -q "$RUNNER_TEMP/original-apks.zip" -d "$RUNNER_TEMP/original-apks"
+          OLD_APK="$RUNNER_TEMP/original-apks/debug/app-debug.apk"
+          test -f "$OLD_APK"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --print-certs "$OLD_APK" > "$RUNNER_TEMP/old-cert.txt"
+          keytool -exportcert -keystore "$RUNNER_TEMP/blockmaster-release.jks" -storepass "$STORE_PASS" -alias "$KEY_ALIAS" -file "$RUNNER_TEMP/release-cert.der"
+          OLD_FP="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/old-cert.txt" | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          NEW_FP="$(openssl x509 -inform DER -in "$RUNNER_TEMP/release-cert.der" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          echo "Old installed-build certificate SHA-256: $OLD_FP"
+          echo "Supplied keystore certificate SHA-256:   $NEW_FP"
+          if [[ -n "$OLD_FP" && "$OLD_FP" == "$NEW_FP" ]]; then
+            echo "matches=true" >> "$GITHUB_OUTPUT"
+            echo "The supplied keystore matches the old APK signature."
+          else
+            echo "matches=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The supplied keystore does NOT match the old Debug APK. Do not install as an update over the existing app."
+          fi
+
+      - name: Report missing signing secrets
+        if: ${{ steps.legacy-signature.outcome == 'skipped' }}
+        run: echo "::warning::Release signing secrets are not configured. Only Debug and unsigned Release APKs will be produced."
+
+      - name: Sign Release APK only when the old-app certificate matches
+        if: ${{ steps.legacy-signature.outputs.matches == 'true' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/blockmaster-release.jks"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -p -f 4 BlockMaster/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/app-release-aligned.apk"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" sign \
+            --ks "$RUNNER_TEMP/blockmaster-release.jks" \
+            --ks-pass env:STORE_PASS \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASS \
+            --out BlockMaster/app/build/outputs/apk/release/app-release-signed.apk \
+            "$RUNNER_TEMP/app-release-aligned.apk"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs BlockMaster/app/build/outputs/apk/release/app-release-signed.apk
+          rm -f "$RUNNER_TEMP/blockmaster-release.jks" "$RUNNER_TEMP/app-release-aligned.apk"
+
+      - name: Upload Debug and unsigned Release APKs
+        uses: actions/upload-artifact@v4
         with:
-          name: BlockMaster-apk
-          path: BlockMaster/app/build/outputs/apk/debug/app-debug.apk
+          name: BlockMaster-1.2-test-builds
+          path: |
+            BlockMaster/app/build/outputs/apk/debug/app-debug.apk
+            BlockMaster/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+      - name: Upload compatible signed Release APK
+        if: ${{ steps.legacy-signature.outputs.matches == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlockMaster-1.2-compatible-signed-release
+          path: BlockMaster/app/build/outputs/apk/release/app-release-signed.apk
+          if-no-files-found: error
