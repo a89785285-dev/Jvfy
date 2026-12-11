@@ -42,8 +42,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Accept Android SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses and install Build Tools
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.0"
+          test -x "$SDK_ROOT/build-tools/35.0.0/aapt"
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -56,7 +65,9 @@ jobs:
 
       - name: Verify package and version
         run: |
-          BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BUILD_TOOLS="35.0.0"
+          test -x "$SDK_ROOT/build-tools/$BUILD_TOOLS/aapt"
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging BlockMaster/app/build/outputs/apk/debug/app-debug.apk | grep "package: name='com.example.blockmaster' versionCode='3' versionName='1.2'"
 
       - name: Check whether the supplied keystore matches the previously distributed Debug APK
@@ -75,7 +86,9 @@ jobs:
             exit 0
           fi
           echo "secrets_ready=true" >> "$GITHUB_OUTPUT"
-          BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BUILD_TOOLS="35.0.0"
+          test -x "$SDK_ROOT/build-tools/$BUILD_TOOLS/aapt"
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/blockmaster-release.jks"
           gh api repos/a89785285-dev/Jvfy/actions/artifacts/16169005162/zip > "$RUNNER_TEMP/original-apks.zip"
           mkdir "$RUNNER_TEMP/original-apks"
@@ -109,7 +122,9 @@ jobs:
           KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          BUILD_TOOLS="35.0.0"
+          test -x "$SDK_ROOT/build-tools/$BUILD_TOOLS/aapt"
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/blockmaster-release.jks"
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -p -f 4 BlockMaster/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/app-release-aligned.apk"
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" sign \
